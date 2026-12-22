@@ -20,4 +20,4 @@ export const load = () => {
   for (const s of SCRIPTS) vm.runInContext(readFileSync(path.join(root, s), "utf8"), ctx, { filename: s });
   return { COMPANY: vm.runInContext("COMPANY", ctx), GEN: vm.runInContext("GEN", ctx), window: ctx };
 };
-export const larkspurText = () => readFileSync(path.join(root, "docs/requirements/larkspur-pay.profile.yaml"), "utf8");
+export const larkspurText = () => readFileSync(path.join(root, "profiles/larkspur-pay.profile.yaml"), "utf8");

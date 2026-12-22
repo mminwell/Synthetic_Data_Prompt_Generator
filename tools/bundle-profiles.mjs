@@ -6,7 +6,7 @@ import path from "node:path";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const PROFILES = [
-  { name: "larkspur-pay.profile.yaml", title: "Larkspur Pay", src: "docs/requirements/larkspur-pay.profile.yaml", out: "profiles/larkspur-pay.js" },
+  { name: "larkspur-pay.profile.yaml", title: "Larkspur Pay", src: "profiles/larkspur-pay.profile.yaml", out: "profiles/larkspur-pay.js" },
 ];
 export const bundle = p => {
   const text = readFileSync(path.join(root, p.src), "utf8").replace(/\r\n/g, "\n");

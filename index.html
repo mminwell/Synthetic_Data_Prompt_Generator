@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Synthetic Data Generator</title>
+<link rel="icon" href="data:,">
 <style>
 :root{--ivory:#FAF9F5;--slate:#141413;--clay:#D97757;--oat:#E3DACC;--olive:#788C5D;--gray-100:#F0EEE6;--gray-300:#D1CFC5;--gray-500:#87867F;--gray-700:#3D3D3A;--white:#FFFFFF;--danger:#B04A4A;--warning:#C78E3F;--warning-ink:#A06A2A;--serif:ui-serif,Georgia,serif;--sans:system-ui,-apple-system,sans-serif;--mono:ui-monospace,'SF Mono',Menlo,monospace;--border:1.5px solid var(--gray-300);--shadow-lg:0 12px 28px rgba(20,20,19,.12);color-scheme:light}
 *{box-sizing:border-box}[hidden]{display:none!important}
@@ -15,8 +16,9 @@ body{margin:0;background:var(--ivory);color:var(--slate);font-family:var(--sans)
 .nav:hover{background:var(--gray-100)}.nav.active{background:var(--white);border:var(--border);color:var(--slate);padding:6.5px 10.5px}
 .navlbl{padding:20px 12px 6px}
 .side-foot{margin-top:auto;padding:12px;display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--gray-300)}
-.main{padding:56px 40px 96px;min-width:0}.view{max-width:980px;margin:0 auto}
-@media(max-width:860px){.app{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;padding:12px;border-right:0;border-bottom:1px solid var(--gray-300)}.brand,.navlbl,.side-foot{display:none}.main{padding:32px 20px 80px}}
+.main{position:relative;padding:56px 40px 96px;min-width:0}.view{max-width:980px;margin:0 auto}
+.app-head{position:absolute;top:16px;right:24px;z-index:20}
+@media(max-width:860px){.app{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;padding:12px;border-right:0;border-bottom:1px solid var(--gray-300)}.brand,.navlbl,.side-foot{display:none}.main{padding:32px 20px 80px}.app-head{top:12px;right:12px}}
 h1{font-family:var(--serif);font-size:32px;line-height:1.2;font-weight:500;letter-spacing:-.01em;margin:4px 0 8px}
 h2{font-family:var(--serif);font-size:24px;line-height:1.3;font-weight:500;margin:4px 0 0}
 h3{font-family:var(--serif);font-size:18px;font-weight:500;margin:0}
@@ -90,6 +92,20 @@ td{padding:8px;border-bottom:1px solid var(--gray-100);vertical-align:middle}td.
 .modal .out{min-height:0;flex:1;height:52vh}
 .icon-btn{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:8px;border:1.5px solid var(--gray-300);background:var(--white);color:var(--gray-700);cursor:pointer}
 .icon-btn:hover{background:var(--gray-100);border-color:var(--gray-500)}
+.help-btn{font-family:var(--serif);font-size:18px;font-weight:500;line-height:1}
+.help-bg{position:fixed;inset:0;background:rgba(20,20,19,.35);z-index:110;display:flex;justify-content:flex-end}
+.help-drawer{width:min(440px,100%);height:100%;max-height:100vh;background:var(--white);border-left:var(--border);box-shadow:var(--shadow-lg);display:flex;flex-direction:column}
+.help-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--gray-300)}
+.help-tools{padding:12px 20px;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid var(--gray-100)}
+.help-topics{display:flex;flex-wrap:wrap;gap:6px}
+.help-topic{height:30px;padding:0 10px;border-radius:8px;border:1.5px solid var(--gray-300);background:var(--white);color:var(--gray-700);font:500 13px var(--sans);cursor:pointer}
+.help-topic:hover{background:var(--gray-100)}.help-topic.active{border-color:var(--clay);color:var(--slate);background:rgba(217,119,87,.10)}
+.help-body{padding:16px 20px 20px;overflow:auto;flex:1;min-height:0}
+.help-body h1{font-size:24px;margin:0 0 12px}.help-body h2{font-size:18px;margin:20px 0 8px}.help-body h3{font-size:16px;margin:16px 0 8px}
+.help-body p,.help-body li{font-size:14px;color:var(--gray-700)}.help-body ul,.help-body ol{margin:0 0 12px;padding-left:20px}
+.help-body a{color:var(--gray-700)}.help-body code{font-family:var(--mono);font-size:12.5px;background:var(--gray-100);padding:1px 5px;border-radius:4px}
+.help-foot{padding:12px 20px;border-top:1px solid var(--gray-300);font-size:13px}
+.help-foot a{color:var(--gray-700)}
 .copywrap{position:relative;flex:1;display:flex;min-height:0}.copywrap .icon-btn{position:absolute;top:10px;right:10px;background:var(--white)}.copywrap .out{padding-right:56px}
 body:not(.use-profile) .profile-only{display:none!important}body.use-profile .no-profile{display:none!important}
 </style>
@@ -103,6 +119,7 @@ body:not(.use-profile) .profile-only{display:none!important}body.use-profile .no
 <div class="eyebrow navlbl">Quick datasets</div>
 </nav>
 <main class="main" id="main">
+<div class="app-head"><button class="icon-btn help-btn" id="helpBtn" type="button" aria-label="Help" title="Help" aria-expanded="false" aria-controls="helpDrawer">?</button></div>
 <div class="view" id="view-home">
 <h1>Synthetic Data Generator</h1>
 <p class="sub">Generate realistic, entirely fictional test data right in your browser, with exactly the fields, countries and mix you choose. Or get a ready-made prompt to use with any LLM.</p>
@@ -159,6 +176,19 @@ body:not(.use-profile) .profile-only{display:none!important}body.use-profile .no
 </section>
 </div>
 </main>
+</div>
+
+<div class="help-bg" id="helpBg" hidden>
+<aside class="help-drawer" id="helpDrawer" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+<div class="help-head"><div><div class="eyebrow">Help</div><h2 id="helpTitle" style="font-size:20px;margin:2px 0 0">How to use this page</h2></div><button class="icon-btn" id="helpClose" type="button" aria-label="Close help">✕</button></div>
+<div class="help-tools">
+<label class="lbl" for="helpSearch">Search help</label>
+<input class="input" id="helpSearch" type="search" placeholder="Search all help topics…" autocomplete="off">
+<div class="help-topics" id="helpTopics" role="tablist" aria-label="Help topics"></div>
+</div>
+<div class="help-body" id="helpBody"></div>
+<div class="help-foot">Full walkthrough: <a id="helpGuide" href="docs/Synthetic%20Data%20Generator%20-%20User%20Guide.pdf" target="_blank" rel="noopener">User Guide (PDF)</a></div>
+</aside>
 </div>
 
 <div class="modal-bg" id="pm" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="pmTitle">
@@ -408,6 +438,7 @@ window.addEventListener("hashchange",route);
 <script src="gen/company/report.js"></script>
 <script src="profiles/larkspur-pay.js"></script>
 <script src="ui/company.js"></script>
+<script src="ui/help.js"></script>
 <script>
 $("#side").insertAdjacentHTML("beforeend",'<div class="side-foot"><span class="eyebrow">Company profile</span><span id="profBadge" class="badge badge-neutral">Off</span></div>');
 HR.gen=HR_GEN;FAC.gen=FAC_GEN;CMDB.gen=CMDB_GEN;
