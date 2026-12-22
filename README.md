@@ -1,64 +1,43 @@
 # Synthetic Data Generator
 
-A static web page that generates realistic, entirely fictional test data right in the browser. Pick the fields, countries and mix you want, click **Generate data**, preview it and download CSV, Excel, SQL (PostgreSQL), JSON or Markdown. **Generate prompt** opens a ready-made prompt for any LLM (ChatGPT, Claude, Gemini, …) instead.
+A browser app that makes realistic, entirely fictional test data for people who need sample HR, facilities, CMDB, or whole-company files without using real records.
 
-Data types:
+![Synthetic Data Generator home screen](docs/images/home.png)
 
-- **HR data**: employees with jobs, a real org chart, offices, pay in local currency, leave and compliance fields
-- **Facilities data**: sites, buildings, floors and spaces with leases, capacity, occupancy and desk assignments
-- **CMDB data**: servers, VMs, databases, apps, network gear and business services with owners, lifecycle dates and dependencies
+## Features
 
-An optional **shared company profile** (company name, email domain, countries, offices, site IDs, employee ID range and cost centers) is written into every prompt, so datasets generated separately still line up with each other.
+- Quick datasets for HR, Facilities, and CMDB
+- Optional shared company profile so separately generated files line up
+- In-browser export to CSV, Excel, PostgreSQL SQL, JSON, and Markdown, plus copyable LLM prompts
+- Build a Company: profile-driven generator with consistency checks and `.zip` or Excel export
+- 100% client-side, with seeded reproducibility
 
-Generation is seeded: the same settings and seed always produce the same data. Nothing leaves the browser.
+## Quick start
 
-Facilities assigns desks and offices to employees produced by the HR page's current settings and seed, so the two files line up. With **Generate as related tables** ticked, downloads contain linked `sites`, `buildings`, `floors` and `spaces` tables (CSV as a .zip, Excel as one sheet per table, SQL with foreign keys).
-
-CMDB owners are HR employees, and on-premises gear uses the same office and data-center site IDs (`LOC-<country>-DC1`) as Facilities. Relationships always point down the stack (business service → application → database / load balancer / PaaS → VM → physical server → storage / network), so there are no cycles. Each CI has up to four NIC IP addresses (`ip_address_nic_1`–`ip_address_nic_4`), all in private ranges and unique.
-
-| Data type | In-browser generator | Prompt |
-|---|---|---|
-| HR | Yes | Yes |
-| Facilities | Yes | Yes |
-| CMDB | Yes | Yes |
-
-## Project structure
+Clone the repository and open `index.html` in a browser. Or serve it locally:
 
 ```
-index.html            Layout, styles, shared engine (country picker, field lists, prompt builder, generate/preview/download)
-data/countries.js     Every country/territory: name, region, currency, phone code, capital, time zone, Faker locale
-types/*.js            One file per data type: fields, mixes, rules, prompt text
-gen/common.js         Generator helpers: seeded random numbers, names, addresses, phones, IDs, pay, file formats
-gen/hr.js             HR generator
-gen/facilities.js     Facilities generator (sites, buildings, floors, spaces); assigns desks to HR employees
-gen/cmdb.js           CMDB generator (configuration items + relationships); owners from HR, sites shared with Facilities
-vendor/               Bundled libraries, loaded only when needed (see vendor/README.md)
+python3 -m http.server 8765
 ```
 
-There's no build step. Open `index.html` in a browser to run it locally. Libraries are bundled in `vendor/`, so it works offline too.
+Then visit http://localhost:8765.
 
-Pay uses illustrative exchange rates and cost-of-labor factors in `gen/common.js` (`GEN.FX`, `GEN.COL`), not live rates. Currencies without a rate are paid in USD.
+## Usage
 
-## Adding a data type
+Pick a data type in the sidebar, choose fields and countries, then generate and download. For a whole fictional company, open **Build a company** and start from the Larkspur Pay example. See the [User Guide](docs/Synthetic%20Data%20Generator%20-%20User%20Guide.pdf) for the full walkthrough. Click **?** in the app for page-by-page help.
 
-1. Copy one of the files in `types/` (e.g. `types/cmdb.js`) and rename the config object.
-2. Edit its `id`, titles, `mixes`, `checks`, field `groups`, `rules` and `lines()` prompt text.
-3. Add a `<script src="types/your-type.js"></script>` tag to `index.html` and include the object in the `[HR, FAC, CMDB]` list near the bottom.
-4. Optional: add a generator in `gen/your-type.js` exposing `generate(settings)` that returns `{ table, pk, rows }`, and set `YOURTYPE.gen = ...` next to `HR.gen = HR_GEN` in `index.html`. Without one, the page offers only the prompt.
+## Configuration
 
-The sidebar link, home-page card and page sections are all generated from the config.
+No environment variables, API keys, or external services are needed.
 
-## Deploying on Vercel
+## Deploy
 
-1. In Vercel, choose **Add New → Project** and import this repository.
-2. Set the framework preset to **Other**. Leave the build command and output directory empty.
-3. Deploy. Every push to `main` redeploys automatically.
+The app is a static site. Host it on Vercel or any static web server.
 
-## Build a company
+## Tech stack
 
-**Build a company** generates a whole fictional company from one profile file (YAML or JSON), such as `docs/requirements/larkspur-pay.profile.yaml`. It produces a .zip of CSVs for the GRC platform's Foundation import, plus `validation-report.md` and `README.md`. Downloads stay off while any check fails.
+Vanilla HTML, CSS, and JavaScript, with vendored `@faker-js/faker`, `any-ascii`, `js-yaml`, and SheetJS.
 
-The generator is a list of modules in `gen/company/`: `org` (hierarchy and people), `facilities`, `catalog` (data types, vendors, services), `applications` and `assets`. You can tick only the modules you need; any module they depend on is included automatically. New data areas, such as incidents and risks, plug in as more modules. Larkspur-specific rules live in `gen/company/rules.js`, and a profile can override them with `generator_rules:`.
+## License & Live site
 
-- After editing an example profile, run `node tools/bundle-profiles.mjs`.
-- Run the tests with `node --test tests/company.test.mjs`. They check byte-identical reruns, headers matching `docs/requirements/reference/out/`, row counts within ±2%, and one test per check that breaks it on purpose.
+MIT ([LICENSE](LICENSE)). Live site: https://sdpg-alpha.vercel.app

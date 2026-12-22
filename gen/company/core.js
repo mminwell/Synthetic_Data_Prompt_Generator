@@ -1,7 +1,7 @@
 /* Company builder: shared core.
-   A port of docs/requirements/reference/generate.py. The pipeline is a list of
-   modules (org, facilities, catalog, applications, assets, ...). Each module
-   reads and adds to one shared context `ctx`, so IDs line up across files.
+   The pipeline is a list of modules (org, facilities, catalog, applications,
+   assets, ...). Each module reads and adds to one shared context `ctx`, so IDs
+   line up across files.
    Later data areas (incidents, risks, ...) plug in as more modules, and can run
    standalone on a small default company. */
 const COMPANY = { modules: [] };
