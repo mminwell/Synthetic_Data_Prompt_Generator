@@ -1,7 +1,7 @@
 // Company builder tests. Run:  node --test tests/
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { load, larkspurText, root } from "./harness.mjs";
 import { PROFILES, bundle } from "../tools/bundle-profiles.mjs";
@@ -14,9 +14,35 @@ const profile = () => COMPANY.parseProfile(larkspurText());
 const run = (opts = {}) => COMPANY.run(profile(), { profileName: NAME, ...opts });
 const files = ctx => Object.fromEntries(COMPANY.files(ctx).map(f => [f.name, f.data]));
 const failed = ctx => ctx.checks.filter(c => !c.ok).map(c => c.name);
-const REF = path.join(root, "docs/requirements/reference/out");
-const refCsv = readdirSync(REF).filter(f => f.endsWith(".csv"));
-const refLines = f => readFileSync(path.join(REF, f), "utf8").replace(/\r\n/g, "\n").trimEnd().split("\n");
+/* Expected Larkspur output: file names, column headers, and default-seed row counts. */
+const EXPECTED = {
+  "application_roles.csv": { n: 385, header: "application_source_id,application,role,person_id" },
+  "applications.csv": { n: 40, header: "source_id,name,application_category,business_owner_employee_id,hosting_model,vendor_code,internet_facing,users,sign_in_method,source,code_repository,environments,lifecycle_status,data_types_handled,revenue_supported,cost_of_outage_per_day,users_affected,records_held,data_storage_locations,countries_and_regions,regulatory_scope,financially_significant,customer_facing,contractual_commitments,rto_hours,rpo_hours,maximum_tolerable_downtime_hours,reputational_impact,larkspur_federal" },
+  "assets.csv": { n: 633, header: "source_system,source_id,cloud_resource_id,serial_number,hostname,name,asset_type,environment,ip_addresses,os,software,manufacturer,model,hosting_type,cloud_provider,cloud_account,cloud_region,location,technical_owner,assigned_to,services_supported,data_classification,lifecycle_status,install_date,end_of_life_date,last_patched_date,discovery_source,last_seen" },
+  "business_functions.csv": { n: 10, header: "name,business_unit_code,criticality" },
+  "business_units.csv": { n: 51, header: "unit_code,name,level,parent_unit_code,pass_through,head_employee_id,legal_entities,primary_site_id,status" },
+  "data_types.csv": { n: 12, header: "name,category,classification,regulatory_tags,data_steward_employee_id" },
+  "facilities_buildings.csv": { n: 6, header: "building_id,site_id,name,floors,area_sqft" },
+  "facilities_secure_areas.csv": { n: 11, header: "area_id,name,building_id,area_type,access_control,area_owner_employee_id,purpose" },
+  "facilities_sites.csv": { n: 6, header: "site_id,name,site_type,address,city,state_province,postal_code,country,region,time_zone,ownership,landlord_or_provider,lease_end_date,facility_manager_employee_id,business_units_present,status" },
+  "group_members.csv": { n: 107, header: "group_name,employee_id" },
+  "groups.csv": { n: 7, header: "group_name,description" },
+  "links_application_asset.csv": { n: 76, header: "application_source_id,asset_source_id" },
+  "links_application_data_type.csv": { n: 59, header: "application_source_id,data_type" },
+  "links_application_service.csv": { n: 44, header: "application_source_id,service" },
+  "links_application_vendor.csv": { n: 26, header: "application_source_id,vendor_code" },
+  "links_asset_data_type.csv": { n: 48, header: "asset_source_id,data_type" },
+  "links_business_function_service.csv": { n: 11, header: "business_function,service" },
+  "links_service_data_type.csv": { n: 11, header: "service,data_type" },
+  "links_service_product.csv": { n: 9, header: "service,product" },
+  "links_vendor_data_type.csv": { n: 50, header: "vendor_code,data_type" },
+  "people.csv": { n: 634, header: "employee_id,contractor_id,legal_first_name,legal_last_name,preferred_name,work_email,work_phone,job_title,business_unit_code,manager_employee_id,site_id,work_country,work_state,work_city,work_region,time_zone,delegate_employee_id,employment_status" },
+  "people_hr.csv": { n: 634, header: "employee_id,contractor_id,employment_type,job_level,job_family,cost_center,legal_entity,vendor_code,hire_date,termination_date,leave_start,expected_return" },
+  "products.csv": { n: 3, header: "product_key,name,business_unit_code,owner_employee_id,status,markets,revenue_supported,rto_hours,customer_facing" },
+  "services.csv": { n: 8, header: "service_key,name,service_type,business_units_served,owner_employee_id,customers,status,rto_hours" },
+  "vendors.csv": { n: 61, header: "vendor_code,name,website_domain,vendor_type,tier,status,relationship_owner_employee_id,business_units_using,data_types_accessed,system_access,country,contract_start,contract_end,renewal_notice_date,name_is_real_company,note" },
+};
+const expectedCsv = Object.keys(EXPECTED);
 
 const base = run();
 
@@ -32,16 +58,16 @@ test("same profile and seed give byte-identical files, also from a fresh load", 
   for (const k of Object.keys(a)) { assert.equal(a[k], b[k], k); assert.equal(a[k], c[k], k); }
 });
 
-test("file names and column headers match the reference exactly", () => {
+test("file names and column headers match the expected contract", () => {
   const mine = Object.keys(base.tables).sort();
-  same(mine, refCsv.slice().sort());
-  for (const f of refCsv) assert.equal(COMPANY.toCSV(base.tables[f]).split("\n")[0], refLines(f)[0], f);
+  same(mine, expectedCsv.slice().sort());
+  for (const f of expectedCsv) assert.equal(COMPANY.toCSV(base.tables[f]).split("\n")[0], EXPECTED[f].header, f);
 });
 
-test("row counts are within ±2% of the reference", () => {
-  for (const f of refCsv) {
-    const ref = refLines(f).length - 1, n = base.tables[f].rows.length;
-    assert.ok(Math.abs(n - ref) <= Math.max(0, ref * 0.02), `${f}: ${n} vs reference ${ref}`);
+test("row counts are within ±2% of the expected Larkspur counts", () => {
+  for (const f of expectedCsv) {
+    const ref = EXPECTED[f].n, n = base.tables[f].rows.length;
+    assert.ok(Math.abs(n - ref) <= Math.max(0, ref * 0.02), `${f}: ${n} vs expected ${ref}`);
   }
 });
 
