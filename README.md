@@ -1,12 +1,12 @@
 # Synthetic Data Generator
 
-A browser app that makes realistic, entirely fictional test data for people who need sample business units, HR, facilities, CMDB, or whole-company files without using real records.
+A browser app that makes realistic, entirely fictional test data for people who need sample business units, vendors, HR, facilities, CMDB, or whole-company files without using real records.
 
 ![Synthetic Data Generator home screen](docs/images/home.png)
 
 ## Features
 
-- Quick datasets for Business Units, HR, Facilities, and CMDB
+- Quick datasets for Business Units, Vendors, HR, Facilities, and CMDB
 - Optional shared company profile so separately generated files line up
 - In-browser export to CSV, Excel, PostgreSQL SQL, JSON, and Markdown, plus copyable LLM prompts
 - Build a Company: profile-driven generator with consistency checks and `.zip` or Excel export

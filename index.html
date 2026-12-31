@@ -131,7 +131,7 @@ body:not(.use-profile) .profile-only{display:none!important}body.use-profile .no
 <section>
 <div class="sh"><div class="eyebrow">01 — Quick datasets</div><h2>One dataset in three steps</h2></div>
 <div class="grid g3">
-<div class="panel"><div class="stepn">01</div><h3>Pick a data type</h3><p class="hint" style="font-size:14px">Choose Business Units, HR, Facilities or CMDB from the sidebar.</p></div>
+<div class="panel"><div class="stepn">01</div><h3>Pick a data type</h3><p class="hint" style="font-size:14px">Choose Business Units, Vendors, HR, Facilities or CMDB from the sidebar.</p></div>
 <div class="panel"><div class="stepn">02</div><h3>Choose options</h3><p class="hint" style="font-size:14px">Tick fields, set countries and mixes, and pick an output format.</p></div>
 <div class="panel"><div class="stepn">03</div><h3>Generate</h3><p class="hint" style="font-size:14px">Preview and download the file. Or click Generate prompt to copy a prompt for any LLM.</p></div>
 </div>
@@ -141,7 +141,7 @@ body:not(.use-profile) .profile-only{display:none!important}body.use-profile .no
 <section id="company-profile">
 <div class="sh"><div class="eyebrow">02 — Company profile</div><h2>Do you want to use a shared company profile?</h2></div>
 <div class="panel" id="profPanel">
-<label class="opt" style="padding:4px 0"><input type="checkbox" id="useProf"><span><b style="font-weight:500">Yes, use a shared company profile</b><small>Every data type uses the same company name, email domain, countries, site IDs, employee IDs and cost centers, so Business Units, HR, Facilities and CMDB data line up when you generate them separately.</small></span></label>
+<label class="opt" style="padding:4px 0"><input type="checkbox" id="useProf"><span><b style="font-weight:500">Yes, use a shared company profile</b><small>Every data type uses the same company name, email domain, countries, site IDs, employee IDs and cost centers, so Business Units, Vendors, HR, Facilities and CMDB data line up when you generate them separately.</small></span></label>
 <div id="profBody" hidden>
 <div class="grid g3" style="margin-top:24px">
 <div><label class="lbl" for="pCo">Fictional company name</label><input id="pCo" class="input" value="Meridian Works"></div>
@@ -426,6 +426,7 @@ window.addEventListener("hashchange",route);
 <script src="gen/facilities.js"></script>
 <script src="gen/cmdb.js"></script>
 <script src="gen/units.js"></script>
+<script src="gen/vendors.js"></script>
 <script src="types/hr.js"></script>
 <script src="types/facilities.js"></script>
 <script src="types/cmdb.js"></script>
@@ -440,6 +441,7 @@ window.addEventListener("hashchange",route);
 <script src="profiles/larkspur-pay.js"></script>
 <script src="ui/company.js"></script>
 <script src="ui/units.js"></script>
+<script src="ui/vendors.js"></script>
 <script src="ui/help.js"></script>
 <script>
 $("#side").insertAdjacentHTML("beforeend",'<div class="side-foot"><span class="eyebrow">Company profile</span><span id="profBadge" class="badge badge-neutral">Off</span></div>');
