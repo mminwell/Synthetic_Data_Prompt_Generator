@@ -62,11 +62,14 @@ test("a different seed changes leaders and keeps the hierarchy", async () => {
   assert.deepEqual(plain(a.rows.map(r => r.id)), plain(b.rows.map(r => r.id)));
 });
 
-test("row count stays near the requested approximate size", async () => {
-  for (const n of [20, 40, 60]) {
+test("the generator writes exactly the requested unit count", async () => {
+  const one = await run({ n: 1, depth: 1, countries: [{ cc: "US", sites: sites("US", ["Denver"]) }] });
+  assert.equal(one.rows.length, 1);
+  assert.equal(one.rows[0].level, "Company");
+  for (const n of [56, 200]) {
     const { rows } = await run({ n, depth: 3 });
-    assert.ok(rows.length >= UNITS_GEN.minUnits(3), `too few rows for n=${n}`);
-    assert.ok(rows.length <= n + 8, `too many rows for n=${n}: ${rows.length}`);
+    assert.equal(rows.length, n, `n=${n}`);
+    assert.equal(new Set(rows.map(r => r.id)).size, n);
   }
 });
 
@@ -166,13 +169,20 @@ test("the LLM prompt names the industry, fields, seed and ID style", () => {
   assert.match(text, /Payroll and fintech/);
   assert.match(text, /seed \(2026\)/);
   assert.match(text, /FIN-ACC/);
+  assert.match(text, /exactly 40/);
   for (const c of UNITS_GEN.COLS) assert.match(text, new RegExp(`\\b${c}\\b`));
 });
 
 test("guardrails flag contradictory inputs and generate refuses them", async () => {
   const cases = [
     [base({ countries: [] }), /country/i],
-    [base({ n: 5, depth: 3 }), /at least/i],
+    [base({ n: 3, depth: 3 }), /at least/i],
+    [base({ n: 2, depth: 2 }), /at least/i],
+    [base({ n: 0 }), /1 to 200|whole number/i],
+    [base({ n: 201 }), /1 to 200/i],
+    [base({ n: 56.5 }), /whole number/i],
+    [base({ n: "12.0" }), /whole number/i],
+    [base({ n: "" }), /whole number|1 to 200/i],
     [base({ n: 2, countries: [{ cc: "US", sites: [] }, { cc: "GB", sites: [] }, { cc: "CA", sites: [] }] }), /countries/i],
     [base({ industry: "federal", countries: [{ cc: "GB", sites: sites("GB", ["London"]) }], primary: "GB" }), /United States/],
     [base({ industry: "nope" }), /industry/i],

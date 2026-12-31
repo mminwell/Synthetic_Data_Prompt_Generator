@@ -10,7 +10,7 @@
 <div class="grid g3">
 <div><label class="lbl" for="buInd">Industry preset</label><select class="input" id="buInd">${inds.map(([k, x]) => `<option value="${k}">${esc(x.label)}</option>`).join("")}</select></div>
 <div><label class="lbl" for="buDepth">Hierarchy depth</label><select class="input" id="buDepth"><option value="1">Divisions only</option><option value="2" selected>Divisions and business units</option><option value="3">Divisions, business units and departments</option></select></div>
-<div><label class="lbl" for="buN">Approximate number of units</label><select class="input" id="buN">${UNITS_GEN.SIZES.map(([k, l]) => `<option value="${k}" ${k === "40" ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+<div><label class="lbl" for="buN">Number of units</label><input class="input" id="buN" type="number" min="1" max="200" step="1" value="40"><div class="hint">Whole number from 1 to 200.</div></div>
 <div><label class="lbl" for="buSpread">Spread across locations</label><select class="input" id="buSpread">${UNITS_GEN.SPREADS.map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join("")}</select></div>
 <div class="no-profile"><label class="lbl" for="buCo">Fictional company name</label><input class="input" id="buCo" value="Meridian Works"></div>
 <div class="no-profile"><label class="lbl" for="buDom">Company email domain</label><input class="input" id="buDom" value="meridianworks.example"></div>
@@ -39,13 +39,19 @@
   $("#buAsof").value = new Date().toISOString().slice(0, 10);
   const geo = createGeo($(".geo", v), { counts: false });
   const G = () => P.on ? P.geo : geo;
-  const b = { cfg: { id: "units", title: "Business Units" }, v, geo, n: () => +$("#buN").value || 0, result: null, tab: "business_units" };
+  const readCount = () => {
+    const raw = $("#buN").value.trim();
+    if (raw === "") return "";
+    if (!/^\d+$/.test(raw)) return raw;
+    return +raw;
+  };
+  const b = { cfg: { id: "units", title: "Business Units" }, v, geo, n: () => { const n = readCount(); return Number.isInteger(n) ? n : 0; }, result: null, tab: "business_units" };
 
   const settings = () => {
     const g = G();
     const company = P.on ? P.company : ($("#buCo").value.trim() || "Meridian Works");
     return {
-      n: +$("#buN").value || 0,
+      n: readCount(),
       seed: +$("#buSeed").value || 1,
       asof: P.on ? P.asof : $("#buAsof").value,
       company,

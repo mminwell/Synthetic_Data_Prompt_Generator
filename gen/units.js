@@ -10,7 +10,7 @@ const UNITS_GEN = (() => {
     ["even", "Evenly across countries"],
     ["offices", "Across every office"],
   ];
-  const SIZES = [["20", "About 20"], ["40", "About 40"], ["60", "About 60"], ["80", "About 80"]];
+  const COUNT_MIN = 1, COUNT_MAX = 200;
 
   /* Each industry: company-style 3-letter division codes, nested units, leader titles. */
   const INDUSTRIES = {
@@ -304,21 +304,26 @@ const UNITS_GEN = (() => {
     return out;
   };
 
-  const minUnits = depth => ({ 1: 4, 2: 8, 3: 12 }[depth] || 12);
+  /* Company plus one unit at each chosen level. */
+  const minUnits = depth => ({ 1: 2, 2: 3, 3: 4 }[depth] || 4);
+  const wholeCount = n => Number.isInteger(n) || (typeof n === "string" && /^\d+$/.test(n.trim()));
 
   function validate(S) {
     const flags = [];
     const industry = INDUSTRIES[S.industry];
     const depth = +S.depth || 0;
-    const n = +S.n || 0;
+    const raw = S.n;
+    const n = typeof raw === "string" && raw.trim() !== "" ? +raw : +raw;
     const countries = S.countries || [];
     if (!industry) flags.push("Choose an industry preset.");
     if (![1, 2, 3].includes(depth)) flags.push("Choose a hierarchy depth: divisions, business units, or departments.");
-    if (n < 1) flags.push("Choose an approximate number of units.");
+    if (raw === "" || raw == null || Number.isNaN(n)) flags.push("Enter a whole number of units from 1 to 200.");
+    else if (!wholeCount(raw) || !Number.isInteger(n)) flags.push("Unit count must be a whole number.");
+    else if (n < COUNT_MIN || n > COUNT_MAX) flags.push("Unit count must be from 1 to 200.");
     if (!countries.length) flags.push("Choose at least one country.");
-    if (countries.length && n && countries.length > n)
-      flags.push(`There are ${countries.length} countries and only about ${n} units, so units cannot spread across every selected country.`);
-    if (depth && n && n < minUnits(depth))
+    if (countries.length && Number.isInteger(n) && n >= COUNT_MIN && countries.length > n)
+      flags.push(`There are ${countries.length} countries and only ${n} units, so units cannot spread across every selected country.`);
+    if (depth && Number.isInteger(n) && n > 1 && n < minUnits(depth))
       flags.push(`A ${LEVELS[depth].join(" → ").toLowerCase()} hierarchy needs at least ${minUnits(depth)} units. Raise the unit count or choose a shallower hierarchy.`);
     if (S.industry === "federal" && countries.length && !countries.some(c => c.cc === "US"))
       flags.push("Federal contractor needs the United States among the selected countries.");
@@ -344,23 +349,52 @@ const UNITS_GEN = (() => {
   };
 
   const pickCount = (catalog, n, depth) => {
-    /* Keep the company row plus a tree close to n. Prefer whole branches. */
-    const target = Math.max(minUnits(depth), n);
-    if (catalog.length + 1 <= target) return catalog;
+    /* Keep the company row plus a tree of exactly n units. Prefer whole branches, then add extras. */
+    if (n <= 1) return [];
+    const need = n - 1;
     const keep = [];
     const byParent = {};
     catalog.forEach(r => (byParent[r.parent] = byParent[r.parent] || []).push(r));
     const walk = parent => {
       (byParent[parent] || []).forEach(r => {
-        if (keep.length + 1 >= target) return;
+        if (keep.length >= need) return;
         keep.push(r);
         walk(r.id);
       });
     };
     walk("");
-    /* If we stopped mid-tree, drop orphans whose parent was not kept. */
     const ids = new Set(keep.map(r => r.id));
-    return keep.filter(r => !r.parent || ids.has(r.parent));
+    let rows = keep.filter(r => !r.parent || ids.has(r.parent));
+    const has = level => rows.some(r => r.level === level);
+    const add = row => { if (rows.length < need && !rows.some(r => r.id === row.id)) rows.push(row); };
+    if (!has("Division") && catalog[0]) add(catalog.find(r => r.level === "Division"));
+    if (depth >= 2 && !has("Business unit")) {
+      const bu = catalog.find(r => r.level === "Business unit" && rows.some(p => p.id === r.parent));
+      if (bu) add(bu);
+    }
+    if (depth >= 3 && !has("Department")) {
+      const dep = catalog.find(r => r.level === "Department" && rows.some(p => p.id === r.parent));
+      if (dep) add(dep);
+    }
+    let k = 1;
+    while (rows.length < need) {
+      if (depth >= 3) {
+        const parents = rows.filter(r => r.level === "Business unit");
+        const p = parents[(k - 1) % parents.length];
+        add({ id: `${p.id}-X${k}`, name: `${p.name} Team ${k}`, parent: p.id, level: "Department", title: `Manager, ${p.name} Team ${k}`, leaf: true });
+      } else if (depth === 2) {
+        const parents = rows.filter(r => r.level === "Division");
+        const p = parents[(k - 1) % parents.length];
+        add({ id: `${p.id}-X${k}`, name: `${p.name} Unit ${k}`, parent: p.id, level: "Business unit", title: `Director, ${p.name} Unit ${k}`, leaf: true });
+      } else {
+        add({ id: `X${String(k).padStart(2, "0")}`, name: `Division ${k}`, parent: "", level: "Division", title: `VP, Division ${k}`, leaf: true });
+      }
+      k++;
+    }
+    const kept = new Set(rows.map(r => r.id));
+    rows = rows.filter(r => !r.parent || kept.has(r.parent)).slice(0, need);
+    const leaves = new Set(rows.filter(r => !rows.some(c => c.parent === r.id)).map(r => r.id));
+    return rows.map(r => ({ ...r, leaf: leaves.has(r.id) }));
   };
 
   const pickSite = (R, sites, primary, spread, i) => {
@@ -406,7 +440,7 @@ const UNITS_GEN = (() => {
 
     const units = [{
       id: code, name: S.company || "Fictional Company", parent: "", level: "Company",
-      title: "Chief Executive Officer", leaf: false,
+      title: "Chief Executive Officer", leaf: catalog.length === 0,
     }, ...catalog.map(r => ({ ...r, parent: r.parent || code }))];
 
     const byId = Object.fromEntries(units.map(u => [u.id, u]));
@@ -456,7 +490,7 @@ const UNITS_GEN = (() => {
       `You are generating a realistic but entirely synthetic business-unit hierarchy for ${S.company || "a fictional company"}, a fictional ${industry.label} company. Nothing may describe a real person or company.`,
       "",
       "## Deliverable",
-      `Write one self-contained Python 3 script that generates about ${S.n} business units and saves them as ${FMT[fmt] || FMT.csv}. Use a fixed random seed (${S.seed}) so every run produces identical output. After the script, show a preview of the first 5 rows.`,
+      `Write one self-contained Python 3 script that generates exactly ${S.n} business units and saves them as ${FMT[fmt] || FMT.csv}. Use a fixed random seed (${S.seed}) so every run produces identical output. After the script, show a preview of the first 5 rows.`,
       `Treat ${S.asof || "today"} as today's date.`,
       "",
       "## Hierarchy",
@@ -480,10 +514,11 @@ const UNITS_GEN = (() => {
       "- Leaders are fictional people. Do not use real names.",
       "- cost_center is CC- followed by the unit id.",
       "- headcount rolls up: a parent is at least the sum of its children.",
+      `- There must be exactly ${S.n} rows.`,
       "- If two settings contradict each other, stop and say so rather than inventing inconsistent rows.",
       "- Return only the script and the preview.",
     ].join("\n");
   }
 
-  return { COLS, INDUSTRIES, SPREADS, SIZES, LEVELS, companyCode, minUnits, validate, generate, prompt };
+  return { COLS, INDUSTRIES, SPREADS, LEVELS, COUNT_MIN, COUNT_MAX, companyCode, minUnits, validate, generate, prompt };
 })();
