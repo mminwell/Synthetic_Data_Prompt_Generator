@@ -10,7 +10,7 @@ Make a fictional company hierarchy: divisions, business units, and departments, 
 4. Choose countries, unless a shared company profile on Home already sets them.
 5. Click **Generate data**. Preview the first 50 rows, then download CSV, Excel, SQL (PostgreSQL), JSON, or Markdown.
 
-IDs follow the company builder: a company code, then codes such as `FIN`, `FIN-ACC`, and `FIN-ACC-GL`. Later vendor and application files can point at these IDs.
+IDs follow the company builder: a company code, then codes such as `FIN`, `FIN-ACC`, and `FIN-ACC-GL`. Vendors generated with the same seed, industry, and countries point at these IDs. Later application files can do the same.
 
 ## Guardrails
 
