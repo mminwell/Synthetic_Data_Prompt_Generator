@@ -4,7 +4,7 @@ Use Home to get oriented, then pick a quick dataset or build a whole company.
 
 ## Two ways to work
 
-- **One file** of fake employees, sites, or IT assets: open **HR data**, **Facilities data**, or **CMDB data**.
+- **One file** of fake business units, employees, sites, or IT assets: open **Business Units**, **HR data**, **Facilities data**, or **CMDB data**.
 - **A whole fake company** whose files agree with each other: open **Build a company**.
 
 The sidebar lists every page. Start at the top of a page and work down.
@@ -15,7 +15,7 @@ If you will generate more than one data type, set up a shared profile first so t
 
 1. In section **02 — Company profile**, tick **Yes, use a shared company profile**.
 2. Fill in the fictional company name, email domain, “today” for the data, and your countries and offices.
-3. Generate HR, Facilities, and CMDB as usual. They now share the same company name, email domain, countries, site IDs, employee IDs, and cost centers.
+3. Generate Business Units, HR, Facilities, and CMDB as usual. They now share the same company name, email domain, countries, site IDs, employee IDs, and cost centers.
 
 The **Company profile** badge at the bottom of the sidebar changes from **Off** to **On**. Email domains ending in `.example` can never be a real address, which is why the examples use them.
 
