@@ -2,6 +2,7 @@
 (() => {
   const TOPICS = [
     { id: "home", label: "Home" },
+    { id: "units", label: "Business Units" },
     { id: "hr", label: "HR data" },
     { id: "facilities", label: "Facilities data" },
     { id: "cmdb", label: "CMDB data" },
@@ -13,7 +14,7 @@
 
   const currentTopic = () => {
     const id = (location.hash || "#home").slice(1);
-    if (id === "company" || id === "hr" || id === "facilities" || id === "cmdb") return id;
+    if (id === "company" || id === "units" || id === "hr" || id === "facilities" || id === "cmdb") return id;
     return "home";
   };
 
