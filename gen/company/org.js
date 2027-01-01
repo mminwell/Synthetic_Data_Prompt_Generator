@@ -34,7 +34,10 @@
     const n = ctx.ext[site] = (ctx.ext[site] || 0) + 1;
     const main = ctx.RULES.phone_main[site];
     if (main === null || (main === undefined && ctx.SITES[site].country === "GB")) return `+44 20 7946 0${String(n).padStart(3, "0")}`;
-    if (main === undefined) throw new Error(`No main phone line for site ${site} (add it to generator_rules.phone_main)`);
+    if (main === undefined) {
+      const cc = ctx.SITES[site].country, meta = (typeof GEN !== "undefined" && GEN.meta) ? GEN.meta(cc) : { phone: "1" };
+      return `+${meta.phone || "1"} 000 0100 ext. ${2000 + n}`;
+    }
     return `${main} ext. ${2000 + n}`;
   };
   COMPANY.jobLevel = title => {
@@ -100,7 +103,7 @@
       let u = UNITS[code];
       for (;;) {
         if (u.head && byPos[u.head]) return byPos[u.head][0];
-        if (!u.parent) throw new Error(`No head found for unit ${code}`);
+        if (!u.parent) return people.find(p => !p.manager) || people[0];
         u = UNITS[u.parent];
       }
     };
@@ -146,7 +149,8 @@
 
     /* 4. A few people on leave */
     const r = ctx.rng("leave");
-    for (const p of r.sample(fillSlots.filter(p => p.status === "active"), RULES.on_leave_count)) {
+    const leavePool = fillSlots.filter(p => p.status === "active");
+    for (const p of r.sample(leavePool, Math.min(RULES.on_leave_count || 0, leavePool.length))) {
       p.status = "on_leave";
       p.leave_start = randDate(r, addDays(AS_OF, -60), addDays(AS_OF, -5));
       p.expected_return = addDays(p.leave_start, r.choice([42, 84, 112]));
@@ -168,7 +172,7 @@
 
   const write = ctx => {
     const { CO, SITES, UNITS, RULES } = ctx;
-    COMPANY.table(ctx, "business_units.csv",
+    if (!ctx.P.include || ctx.P.include.units !== false) COMPANY.table(ctx, "business_units.csv",
       ["unit_code", "name", "level", "parent_unit_code", "pass_through", "head_employee_id", "legal_entities", "primary_site_id", "status"],
       Object.entries(UNITS).map(([c, u]) => {
         const hc = Object.entries(u.headcount || {});
@@ -177,12 +181,12 @@
         const ents = sortStr(uniq(hc.map(([s]) => CO.legal_entities[SITES[s].country])));
         return { unit_code: c, name: u.name, level: { company: "Company", division: "Division", business_unit: "Business unit", department: "Department" }[u.level] || u.level,
           parent_unit_code: u.parent || "", pass_through: !!u.pass_through, head_employee_id: ctx.headOf(c).id,
-          legal_entities: ents.length ? ents : [CO.legal_entities.US], primary_site_id: primary, status: "Active" };
+          legal_entities: ents.length ? ents : [Object.values(CO.legal_entities || {})[0] || ""], primary_site_id: primary, status: "Active" };
       }));
 
     const all = ctx.allPeople = ctx.people.concat(ctx.vendorContacts);
     const STATUS = { active: "Active", on_leave: "On leave", terminated: "Terminated", pending_start: "Pending start" };
-    COMPANY.table(ctx, "people.csv",
+    if (!ctx.P.include || ctx.P.include.hr !== false) COMPANY.table(ctx, "people.csv",
       ["employee_id", "contractor_id", "legal_first_name", "legal_last_name", "preferred_name", "work_email", "work_phone", "job_title",
        "business_unit_code", "manager_employee_id", "site_id", "work_country", "work_state", "work_city", "work_region", "time_zone",
        "delegate_employee_id", "employment_status"],
@@ -191,7 +195,7 @@
         job_title: p.title, business_unit_code: p.unit, manager_employee_id: p.manager || "", site_id: p.site, work_country: p.country,
         work_state: p.state, work_city: p.city, work_region: p.region, time_zone: p.tz, delegate_employee_id: "", employment_status: STATUS[p.status] })));
     const EMP = { full_time: "Full-time", contractor: "Contractor", vendor_contact: "Vendor contact" };
-    COMPANY.table(ctx, "people_hr.csv",
+    if (!ctx.P.include || ctx.P.include.hr !== false) COMPANY.table(ctx, "people_hr.csv",
       ["employee_id", "contractor_id", "employment_type", "job_level", "job_family", "cost_center", "legal_entity", "vendor_code",
        "hire_date", "termination_date", "leave_start", "expected_return"],
       all.map(p => { const vc = p.kind === "vendor_contact"; return {
@@ -201,8 +205,10 @@
         leave_start: p.leave_start, expected_return: p.expected_return }; }));
 
     const gnames = sortStr(Object.keys(ctx.groups).filter(g => ctx.groups[g].size));
-    COMPANY.table(ctx, "groups.csv", ["group_name", "description"], gnames.map(g => ({ group_name: g, description: RULES.groups[g].description })));
-    COMPANY.table(ctx, "group_members.csv", ["group_name", "employee_id"], gnames.flatMap(g => sortStr([...ctx.groups[g]]).map(m => ({ group_name: g, employee_id: m }))));
+    if (!ctx.P.include || ctx.P.include.hr !== false) {
+      COMPANY.table(ctx, "groups.csv", ["group_name", "description"], gnames.map(g => ({ group_name: g, description: (RULES.groups[g] || {}).description || g })));
+      COMPANY.table(ctx, "group_members.csv", ["group_name", "employee_id"], gnames.flatMap(g => sortStr([...ctx.groups[g]]).map(m => ({ group_name: g, employee_id: m }))));
+    }
   };
 
   const checks = ctx => {

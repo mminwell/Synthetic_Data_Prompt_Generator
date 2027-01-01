@@ -2,44 +2,38 @@
 
 Use this when you need a whole fictional company: business units, people, facilities, vendors, applications, and assets, with IDs that match across every file.
 
-You describe the company in one profile file. The app generates the files and checks that they agree.
-
 ## Choose the company
 
-1. **Larkspur Pay (example)** is built in. Click **Load example**. The summary shows sites, business units, named positions, vendors, and applications.
+1. **Larkspur Pay (example)** is built in. Click **Load example**.
 2. Have your own company? Click **Upload profile…** and choose a YAML or JSON file.
-3. **Download profile** saves the current profile so you can edit it and upload it again.
+3. **Start blank** opens a guided form. Type a fictional company name, then pick industry, size, countries, and what to build. The email domain is filled in from the name and ends in `.example`.
 
-You cannot edit a profile inside the page yet. In YAML, put quotes around any value that has a comma, for example `title: "Director, Security GRC"`.
+**Download profile** or **Download as YAML** saves the current company so you can upload it again.
 
-## Choose what to include
+## Guided form
 
-Tick only the parts you need:
+The company card stays first. Tick the datasets you want: Facilities, Business Units, HR, Vendors, Applications, and CMDB. Unchecked datasets stay hidden and produce no files. Later sections unlock as you complete the ones above.
 
-- Company hierarchy and people
-- Facilities
-- Data types, vendors, and services
-- Applications
-- Assets (CMDB)
+Guardrails run as you change the form. Errors block **Build company**. Warnings do not. The live summary shows headcount, sites, units, vendors, apps, CIs, and the guardrail list.
 
-If one part needs another, the app adds it for you.
+**Surprise Me** fills the form from the seed. Lock a section to keep it when you re-roll. The same seed gives the same company.
+
+The form saves in this browser as you go. **Start over** clears it.
 
 ## Generate and check
 
 1. Leave the seed as is, or change it. The Larkspur default is `20261125`.
-2. Click **Generate company**.
+2. Click **Generate company** or **Build company**.
 3. Read the validation report. Each check shows Pass or Fail.
 4. Click **Download .zip** or **Excel workbook**.
 
-Downloads stay off while any check fails. Read the Detail column, fix the profile, upload it again, and generate again.
-
-The `.zip` holds one CSV per area, plus `validation-report.md` and a `README.md` that says the data is synthetic. The Excel workbook has one sheet per file. You can preview a file below the report before you download.
+Downloads stay off while any check fails.
 
 ## Tips
 
-- Same profile plus the same seed gives byte-identical files. A new seed changes names and IDs but keeps the counts, and every check still passes.
-- Emails use `.example` domains. Phone numbers use fictional ranges. Street addresses are invented. Real software and vendor names appear for realism; scores, findings, and contract terms are made up.
-- This page remembers your last profile and module choices in this browser. Clear the site’s data in your browser settings to reset it.
-- Quick datasets and Build a company use different ID schemes. Pick one approach per set of files.
+- Same profile plus the same seed gives the same files.
+- Emails use `.example` domains. Phone numbers use fictional ranges.
+- Quick datasets and Build a company use different ID schemes for HR, Facilities, and CMDB. Business Units, Vendors, and Applications already use builder-style IDs.
+- This page remembers your last profile, guided form, and module choices in this browser.
 
 Open the [User Guide](docs/Synthetic%20Data%20Generator%20-%20User%20Guide.pdf) for screenshots and troubleshooting.

@@ -12,12 +12,15 @@
 <label class="lbl" for="coEx" style="margin:0">Start from</label>
 <select id="coEx" class="input" style="width:auto;min-width:220px">${examples.map(([k, p]) => `<option value="${esc(k)}">${esc(p.title)} (example)</option>`).join("")}</select>
 <button class="btn btn-secondary" type="button" id="coLoadEx">Load example</button>
+<button class="btn btn-secondary" type="button" id="coBlankBtn">Start blank</button>
 <button class="btn btn-secondary" type="button" id="coUpBtn">Upload profile…</button><input type="file" id="coUp" accept=".yaml,.yml,.json,application/json,text/yaml" hidden>
 <button class="btn btn-ghost" type="button" id="coDown" disabled>Download profile</button>
 </div>
-<div class="hint" style="font-size:13px">A profile is a YAML or JSON file describing the company. Editing it in the page comes next; for now, edit the file and upload it again.</div>
+<div class="hint" style="font-size:13px">Start from Larkspur Pay, upload a YAML or JSON profile, or start blank and pick the company together.</div>
 <div id="coSum" style="margin-top:16px"></div><div class="err" id="coErr" hidden></div>
 </div></section>
+<div id="coBlank" hidden></div>
+<div id="coProfileRest">
 <section><div class="sh"><div class="eyebrow">02 — Modules</div><h2>What should it include?</h2></div><div class="panel">
 <div class="grid g2" id="coMods"></div>
 <div class="hint" style="font-size:13px;margin-top:12px">Modules another module needs are included automatically.</div>
@@ -40,7 +43,8 @@
 <div class="stats" id="coTabs" role="group" aria-label="Preview file" style="margin-top:20px"></div>
 <div class="preview" id="coPrev"></div><div class="hint" id="coPvn"></div>
 </div>
-</div></section>`;
+</div></section>
+</div>`;
   $("#main").appendChild(v);
 
   const modsEl = $("#coMods", v);
@@ -69,6 +73,8 @@
       const P = COMPANY.parseProfile(text);
       if (!P || !P.company || !P.units || !P.sites) throw new Error("This doesn't look like a company profile (it needs company, sites and units).");
       COMPANY.checkProfile(P);
+      if (P.guided) { window.PENDING_GUIDED = P.guided; if (window.BLANK) window.BLANK.load(P.guided); return; }
+      if (window.BLANK) window.BLANK.hide();
       S.text = text; S.name = name; S.profile = P;
       store.set("company.profile", JSON.stringify({ text, name }));
       $("#coSeed", v).value = P.seed || 1;
@@ -82,6 +88,8 @@
     }
   };
   $("#coLoadEx", v).onclick = () => { const k = $("#coEx", v).value, p = (window.COMPANY_PROFILES || {})[k]; if (p) setProfile(p.text, k); };
+  $("#coBlankBtn", v).onclick = () => window.BLANK && window.BLANK.start();
+  window.COMPANY_UI = { setProfile, view: v, store };
   $("#coUpBtn", v).onclick = () => $("#coUp", v).click();
   $("#coUp", v).onchange = async e => { const f = e.target.files[0]; if (f) await setProfile(await f.text(), f.name); e.target.value = ""; };
   $("#coDown", v).onclick = () => S.text && GEN.download(S.name || "profile.yaml", S.text, /\.json$/i.test(S.name) ? "application/json" : "text/yaml");
