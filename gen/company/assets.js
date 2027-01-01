@@ -12,7 +12,7 @@
       const { P, DTYPES, RULES, AS_OF } = ctx, A = RULES.assets;
       const assets = ctx.assets = [], linkApp = [], linkDt = [];
       let ipn = 0;
-      const owner = k => k ? ctx.pid(k) : "";
+      const owner = k => k && ctx.byPos[k] ? ctx.pid(k) : "";
       const add = (r, o) => {
         const { name, ci, env, hosting, ownerKey, source, acct = null, location = "", os = "", software = "", manufacturer = "", model = "",
           serial = "", services = [], classification = "", install = null, eol = null, hostname = null, lifecycle = "In use", resourceType = null } = o;
@@ -48,10 +48,10 @@
         add(r, { name: `kms-data-key-${region}`, ci: "Encryption key", env: "Production", hosting: "Cloud", ownerKey: acct === "gov" ? A.federal_owner : A.security_owner, source: "AWS Config", acct, resourceType: "kms", classification: "Restricted" });
       }
       /* Per in-house application: service, database (+ EU copy), bucket */
-      for (const a of P.applications) {
-        if (!a.hosting.startsWith("Built")) continue;
+      for (const a of P.applications || []) {
+        if (!String(a.hosting || "").startsWith("Built")) continue;
         const fed = !!a.federal, acct = fed ? "gov" : "us", own = fed ? A.federal_owner : A.platform_owner, data = a.data || [];
-        const cls = data.length ? data.map(k => DTYPES[k].classification).reduce((m, c) => LEVELS.indexOf(c) > LEVELS.indexOf(m) ? c : m) : "Internal";
+        const cls = data.length ? data.map(k => (DTYPES[k] || { classification: "Internal" }).classification).reduce((m, c) => LEVELS.indexOf(c) > LEVELS.indexOf(m) ? c : m) : "Internal";
         const svc = a.services || [];
         const base = { env: "Production", hosting: "Cloud", ownerKey: own, source: "AWS Config", services: svc, classification: cls };
         const dep = add(ctx.rng("svc", a.id), { ...base, name: `${slug(a.name)}-service`, ci: "Container service", acct, resourceType: "eks" });
@@ -59,7 +59,7 @@
         if (data.some(k => !["code", "logs"].includes(k))) {
           const db = add(ctx.rng("db", a.id), { ...base, name: `rds-${slug(a.name).slice(0, 30)}`, ci: "Database", acct, resourceType: "rds", software: "Amazon Aurora PostgreSQL 16" });
           linkApp.push([a.id, db.source_id]);
-          for (const k of data) linkDt.push([db.source_id, DTYPES[k].name]);
+          for (const k of data) linkDt.push([db.source_id, (DTYPES[k] || { name: k }).name]);
           if (data.includes("eu")) {
             const dbe = add(ctx.rng("dbeu", a.id), { ...base, name: `rds-${slug(a.name).slice(0, 27)}-eu`, ci: "Database", acct: "eu", resourceType: "rds", software: "Amazon Aurora PostgreSQL 16" });
             linkApp.push([a.id, dbe.source_id], [a.id, shared.eu.source_id]);
@@ -69,12 +69,12 @@
         if (A.bucket_apps.includes(a.id)) {
           const b = add(ctx.rng("s3", a.id), { ...base, name: `s3-${slug(a.name).slice(0, 30)}`, ci: "Storage bucket", acct, resourceType: "s3" });
           linkApp.push([a.id, b.source_id]);
-          for (const k of data) linkDt.push([b.source_id, DTYPES[k].name]);
+          for (const k of data) linkDt.push([b.source_id, (DTYPES[k] || { name: k }).name]);
         }
       }
       /* SWIFT secure zone and operator terminals */
       const S = A.swift;
-      if (S && P.applications.some(a => a.id === S.app)) {
+      if (S && S.app && (P.applications || []).some(a => a.id === S.app)) {
         const sz = ctx.rng("swift");
         for (const [nm, os] of [["swift-customer-connector", "Red Hat Enterprise Linux 9"], ["swift-jump-server", "Windows Server 2022"]]) {
           const x = add(sz, { name: nm, ci: "Virtual machine", env: "Production", hosting: "Cloud", ownerKey: S.owner, source: "AWS Config", acct: "swift", resourceType: "ec2", os, services: [S.service], classification: "Restricted" });
@@ -89,7 +89,7 @@
       }
       /* Clinic workstation */
       const C = A.clinic;
-      if (C && P.applications.some(a => a.id === C.app)) {
+      if (C && C.app && (P.applications || []).some(a => a.id === C.app)) {
         const cw = add(ctx.rng("clinic"), { name: "Clinic workstation", ci: "Workstation", env: "Production", hosting: "On-premises", ownerKey: A.it_owner, source: "ServiceNow",
           location: C.room, os: "Windows 11 Enterprise", manufacturer: "Dell", model: "OptiPlex 7020", serial: C.serial, hostname: "den-clinic-ws01", classification: "Restricted" });
         linkApp.push([C.app, cw.source_id]); linkDt.push([cw.source_id, DTYPES[C.data_type].name]);
@@ -128,7 +128,7 @@
         "os", "software", "manufacturer", "model", "hosting_type", "cloud_provider", "cloud_account", "cloud_region", "location",
         "technical_owner", "assigned_to", "services_supported", "data_classification", "lifecycle_status", "install_date",
         "end_of_life_date", "last_patched_date", "discovery_source", "last_seen"];
-      COMPANY.table(ctx, "assets.csv", cols, ctx.assets.map(a => ({ ...a, services_supported: a.services_supported.map(k => ctx.SVC[k].name) })));
+      COMPANY.table(ctx, "assets.csv", cols, ctx.assets.map(a => ({ ...a, services_supported: a.services_supported.map(k => (ctx.SVC[k] || { name: k }).name) })));
       COMPANY.table(ctx, "links_application_asset.csv", ["application_source_id", "asset_source_id"], ctx.assetLinksApp);
       COMPANY.table(ctx, "links_asset_data_type.csv", ["asset_source_id", "data_type"], ctx.assetLinksDt);
     },

@@ -93,11 +93,11 @@ COMPANY.createContext = (profile, { seed, profileName = "profile.yaml" } = {}) =
   const ctx = {
     P, CO, SEED, profileName,
     AS_OF: COMPANY.date(CO.as_of), HIST: COMPANY.date(CO.history_start), DOMAIN: CO.email_domain,
-    SITES: Object.fromEntries(P.sites.map(s => [s.id, s])),
-    UNITS: Object.fromEntries(P.units.map(u => [u.code, u])),
-    POS: P.positions,
-    DTYPES: Object.fromEntries(P.data_types.map(d => [d.key, d])),
-    VENDORS: Object.fromEntries(P.vendors.map(v => [v.code, v])),
+    SITES: Object.fromEntries((P.sites || []).map(s => [s.id, s])),
+    UNITS: Object.fromEntries((P.units || []).map(u => [u.code, u])),
+    POS: P.positions || {},
+    DTYPES: Object.fromEntries((P.data_types || []).map(d => [d.key, d])),
+    VENDORS: Object.fromEntries((P.vendors || []).map(v => [v.code, v])),
     SVC: Object.fromEntries((P.services || []).map(s => [s.key, s])),
     RULES: COMPANY.rulesFor(P),
     rng: (...parts) => COMPANY.rng(SEED, ...parts),
@@ -135,14 +135,14 @@ COMPANY.resolve = ids => {
   return COMPANY.modules.filter(m => want.has(m.id));
 };
 /* Locales whose Faker data the pipeline needs. */
-COMPANY.locales = P => COMPANY.uniq(P.sites.map(s => COMPANY.LOCALE[s.country]).filter(Boolean).concat("en_US"));
+COMPANY.locales = P => COMPANY.uniq((P.sites || []).map(s => COMPANY.LOCALE[s.country]).filter(Boolean).concat("en_US"));
 COMPANY.prepare = async P => {
   await GEN.prepare(COMPANY.locales(P));
 };
 /* opts: {seed, profileName, modules: [ids] (default: all)} */
 COMPANY.run = (profile, opts = {}) => {
   const ctx = COMPANY.createContext(profile, opts);
-  ctx.modules = COMPANY.resolve(opts.modules);
+  ctx.modules = opts.exact ? (opts.modules || []).map(id => { const m = COMPANY.module(id); if (!m) throw new Error(`Unknown module: ${id}`); return m; }) : COMPANY.resolve(opts.modules);
   ctx.has = id => ctx.modules.some(m => m.id === id);
   ctx.owners = [];   /* [{id, what}] people who own something; checked at the end */
   for (const m of ctx.modules) m.build(ctx);

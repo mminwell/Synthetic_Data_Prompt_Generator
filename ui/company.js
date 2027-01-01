@@ -10,14 +10,16 @@
 <section><div class="sh"><div class="eyebrow">01 — Profile</div><h2>Which company?</h2></div><div class="panel">
 <div class="row">
 <label class="lbl" for="coEx" style="margin:0">Start from</label>
-<select id="coEx" class="input" style="width:auto;min-width:220px">${examples.map(([k, p]) => `<option value="${esc(k)}">${esc(p.title)} (example)</option>`).join("")}</select>
+<select id="coEx" class="input" style="width:auto;min-width:220px">${examples.map(([k, p]) => `<option value="${esc(k)}">${esc(p.title)} (example)</option>`).join("")}<option value="blank">Blank</option></select>
 <button class="btn btn-secondary" type="button" id="coLoadEx">Load example</button>
 <button class="btn btn-secondary" type="button" id="coUpBtn">Upload profile…</button><input type="file" id="coUp" accept=".yaml,.yml,.json,application/json,text/yaml" hidden>
 <button class="btn btn-ghost" type="button" id="coDown" disabled>Download profile</button>
 </div>
-<div class="hint" style="font-size:13px">A profile is a YAML or JSON file describing the company. Editing it in the page comes next; for now, edit the file and upload it again.</div>
+<div class="hint" style="font-size:13px">Start from Larkspur Pay, choose Blank to pick a company in the guided form, or upload a YAML or JSON profile.</div>
 <div id="coSum" style="margin-top:16px"></div><div class="err" id="coErr" hidden></div>
 </div></section>
+<div id="coBlank" hidden></div>
+<div id="coProfileRest">
 <section><div class="sh"><div class="eyebrow">02 — Modules</div><h2>What should it include?</h2></div><div class="panel">
 <div class="grid g2" id="coMods"></div>
 <div class="hint" style="font-size:13px;margin-top:12px">Modules another module needs are included automatically.</div>
@@ -40,7 +42,8 @@
 <div class="stats" id="coTabs" role="group" aria-label="Preview file" style="margin-top:20px"></div>
 <div class="preview" id="coPrev"></div><div class="hint" id="coPvn"></div>
 </div>
-</div></section>`;
+</div></section>
+</div>`;
   $("#main").appendChild(v);
 
   const modsEl = $("#coMods", v);
@@ -69,8 +72,17 @@
       const P = COMPANY.parseProfile(text);
       if (!P || !P.company || !P.units || !P.sites) throw new Error("This doesn't look like a company profile (it needs company, sites and units).");
       COMPANY.checkProfile(P);
+      if (P.guided) {
+        window.PENDING_GUIDED = P.guided;
+        store.set("company.start", "blank");
+        $("#coEx", v).value = "blank";
+        if (window.BLANK) window.BLANK.load(P.guided);
+        return;
+      }
+      if (window.BLANK) window.BLANK.hide();
       S.text = text; S.name = name; S.profile = P;
       store.set("company.profile", JSON.stringify({ text, name }));
+      if ((window.COMPANY_PROFILES || {})[name]) { store.set("company.start", name); $("#coEx", v).value = name; }
       $("#coSeed", v).value = P.seed || 1;
       const n = k => (Array.isArray(P[k]) ? P[k].length : Object.keys(P[k] || {}).length);
       $("#coSum", v).innerHTML = `<div class="callout"><b style="font-weight:500">${esc(P.company.name)}</b> from <code>${esc(name)}</code>: ${n("sites")} sites, ${n("units")} business units, ${n("positions")} named positions, ${n("vendors")} vendors, ${n("applications")} applications. As of ${esc(COMPANY.date(P.company.as_of))}.</div>`;
@@ -81,7 +93,16 @@
       showErr($("#coErr", v), `Couldn't read ${name}: ${e.message}`);
     }
   };
-  $("#coLoadEx", v).onclick = () => { const k = $("#coEx", v).value, p = (window.COMPANY_PROFILES || {})[k]; if (p) setProfile(p.text, k); };
+  const startFrom = () => {
+    const k = $("#coEx", v).value;
+    store.set("company.start", k);
+    if (k === "blank") { if (window.BLANK) window.BLANK.start(); return; }
+    const p = (window.COMPANY_PROFILES || {})[k];
+    if (p) setProfile(p.text, k);
+  };
+  $("#coLoadEx", v).onclick = startFrom;
+  $("#coEx", v).onchange = startFrom;
+  window.COMPANY_UI = { setProfile, view: v, store };
   $("#coUpBtn", v).onclick = () => $("#coUp", v).click();
   $("#coUp", v).onchange = async e => { const f = e.target.files[0]; if (f) await setProfile(await f.text(), f.name); e.target.value = ""; };
   $("#coDown", v).onclick = () => S.text && GEN.download(S.name || "profile.yaml", S.text, /\.json$/i.test(S.name) ? "application/json" : "text/yaml");
@@ -142,9 +163,11 @@
     GEN.saveTables("xlsx", fileBase(), tables).catch(err => showErr($("#coGenErr", v), "Download failed: " + err.message));
   };
 
-  /* Restore the last profile, or start from the first example */
+  /* Restore the last start choice: Blank, an uploaded profile, or the first example */
+  const start = store.get("company.start");
   let last = null;
   try { last = JSON.parse(store.get("company.profile") || "null"); } catch (e) {}
-  if (last && last.text) setProfile(last.text, last.name || "profile.yaml");
+  if (start === "blank") { $("#coEx", v).value = "blank"; window.PENDING_GUIDED = true; }
+  else if (last && last.text) setProfile(last.text, last.name || "profile.yaml");
   else if (examples.length) setProfile(examples[0][1].text, examples[0][0]);
 })();
