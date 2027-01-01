@@ -196,3 +196,37 @@ test("Start from lists Larkspur Pay first, then Blank, and has no Start blank bu
   assert.equal(src.includes("Start blank"), false);
   assert.equal(src.includes("coBlankBtn"), false);
 });
+
+test("guided form has More detail, a seed field in Generate and check, and no Lock or Keep control", () => {
+  const src = readFileSync(path.join(root, "ui/blank.js"), "utf8");
+  assert.match(src, /More detail/);
+  assert.match(src, /id="bkSeed"/);
+  assert.equal(src.includes(">Lock<"), false);
+  assert.equal(src.includes(">Keep<"), false);
+  assert.equal(src.includes("data-keep"), false);
+  assert.equal(src.includes("data-lock"), false);
+  assert.equal(src.includes("btn-ghost\" type=\"button\" id=\"bkOver\""), false);
+});
+
+test("More detail vendor categories change the generated profile", async () => {
+  const F = COMPANY.blankDefaults({ name: "Northbridge Works", industry: "saas", seed: 2026 });
+  F.vendorCats = ["cloud"];
+  F.vendorData = ["hr"];
+  const P = await COMPANY.toProfile(F);
+  assert.ok(P.vendors.length);
+  assert.ok(P.vendors.every(v => v.type === "Cloud infrastructure"));
+});
+
+test("guardrail: vendor mix must add up to 100%", () => {
+  const F = COMPANY.blankDefaults({ name: "Northbridge Works", seed: 1 });
+  F.vendorMix = { Critical: 10, High: 20, Medium: 40, Low: 10 };
+  const hit = COMPANY.guardErrors(COMPANY.formModel(F)).find(x => /Risk tier mix/.test(x.message));
+  assert.ok(hit);
+});
+
+test("section Surprise Me re-rolls only that section", () => {
+  const F = COMPANY.blankDefaults({ name: "Northbridge Works", seed: 1, headcount: 80, vendorN: 20 });
+  const next = COMPANY.surprise(F, 99, "vendors");
+  assert.equal(next.headcount, 80);
+  assert.equal(next.name, "Northbridge Works");
+});

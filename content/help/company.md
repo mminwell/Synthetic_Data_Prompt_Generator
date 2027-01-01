@@ -16,9 +16,11 @@ The company card stays first. Tick the datasets you want: Facilities, Business U
 
 Guardrails run as you change the form. Errors block **Build company**. Warnings do not. The live summary shows headcount, sites, units, vendors, apps, CIs, and the guardrail list.
 
-**Surprise Me** fills the form from the seed. Lock a section to keep it when you re-roll. The same seed gives the same company.
+**Surprise Me** at the top re-rolls every included section. Each section’s own **Surprise Me** re-rolls only that section. A surprised section shows a **Surprised** badge until you edit it. The same seed gives the same company.
 
-The form saves in this browser as you go. **Start over** clears it.
+Sliders stay the simple default. **More detail** opens the finer picks from the matching quick dataset, such as categories, mixes, and data types.
+
+The seed sits at the bottom of **Generate and check**. The form saves in this browser as you go. **Start over** clears it.
 
 ## Generate and check
 

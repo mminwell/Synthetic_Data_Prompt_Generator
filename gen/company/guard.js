@@ -114,6 +114,17 @@
     const vendorIds = new Set(vendors.map(v => v.id || v.code));
     if (inc.units === false) unitIds.add(F.companyCode || "CO");
 
+    const mixSum = m => Object.values(m || {}).reduce((s, x) => s + (+x || 0), 0);
+    if (inc.vendors !== false && F.vendorMix && mixSum(F.vendorMix) !== 100)
+      add(out, "error", "vendors", `Risk tier mix adds up to ${mixSum(F.vendorMix)}%. It must add up to 100%.`);
+    if (inc.vendors !== false && F.vendorCats && !F.vendorCats.length)
+      add(out, "error", "vendors", "Choose at least one vendor category.");
+    if (inc.applications !== false && F.hostMix && mixSum(F.hostMix) !== 100)
+      add(out, "error", "applications", `In-house versus SaaS mix adds up to ${mixSum(F.hostMix)}%. It must add up to 100%.`);
+    if (inc.applications !== false && F.appMix && mixSum(F.appMix) !== 100)
+      add(out, "error", "applications", `Criticality mix adds up to ${mixSum(F.appMix)}%. It must add up to 100%.`);
+    if (inc.applications !== false && F.appCats && !F.appCats.length)
+      add(out, "error", "applications", "Choose at least one application category.");
     if (inc.vendors !== false) {
       for (const v of vendors) {
         const loc = v.location || v.site;

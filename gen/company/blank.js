@@ -33,14 +33,14 @@
       const place = GEN.place(cc, city);
       sites.push({
         id: siteId(cc, city, used), name: GEN.siteName(place.city || city, i === 0 && cc === hq),
-        type: i === 0 && cc === hq ? "Headquarters" : "Office", city: place.city || city, state: place.state || "",
+        type: i === 0 && cc === hq ? "Headquarters" : ((over.siteTypes || ["Office"]).includes("Office") ? "Office" : (over.siteTypes || ["Office"])[0]), city: place.city || city, state: place.state || "",
         country: cc, staff: 1,
       });
     });
     const mid = Math.round((band.min + Math.min(band.max, band.min * 3)) / 2);
     return {
       name, industry, size, hq, other, founded: over.founded || 2016, include,
-      seed: over.seed || 2026, locks: over.locks || {},
+      seed: over.seed || 2026,
       sites: over.sites || sites,
       depth: over.depth || band.depth[1],
       unitCount: over.unitCount || Math.min(band.units[1], Math.max(band.units[0], size === "startup" ? 8 : 24)),
@@ -51,6 +51,11 @@
       vendorData: over.vendorData || VENDORS_GEN.dataFor(industry),
       vendorMix: over.vendorMix || { ...VENDORS_GEN.MIX_DEFAULT },
       realVendorNames: !!over.realVendorNames,
+      vendorSpread: over.vendorSpread || "hq",
+      siteTypes: over.siteTypes || ["Headquarters", "Office"],
+      hrTypes: over.hrTypes || { "Full-time": 88, "Part-time": 4, Contractor: 4, Intern: 2, Temporary: 2 },
+      hrStatus: over.hrStatus || { Active: 87, "On Leave": 5, "Pending Start": 1, Terminated: 7 },
+      cmdbClouds: over.cmdbClouds || ["AWS"],
       appN: over.appN || (size === "startup" ? 8 : 16),
       appCats: over.appCats || APPLICATIONS_GEN.catsFor(industry),
       appData: over.appData || APPLICATIONS_GEN.dataFor(industry),
@@ -85,22 +90,23 @@
     const industries = Object.keys(UNITS_GEN.INDUSTRIES);
     const sizes = Object.keys(COMPANY.SIZE);
     const pool = ["US", "GB", "CA", "DE", "IE", "FR", "NL", "AU"];
-    const locks = F.locks || {};
     const next = { ...F, seed };
-    const roll = key => !section || section === "all" ? !locks[key] : section === key && !locks[key];
-    if (roll("company") || (!section && !locks.company)) {
-      if (!locks.company && (!section || section === "all" || section === "company")) {
-        next.industry = R.choice(industries);
-        next.size = R.choice(sizes.filter(s => s !== "enterprise"));
-        next.hq = R.choice(pool);
-        next.other = R.sample(pool.filter(c => c !== next.hq), R.range(0, 3));
-        next.founded = R.range(1998, 2022);
-        if (next.industry === "federal" && next.hq !== "US" && !next.other.includes("US")) next.other = ["US", ...next.other];
-      }
+    const inc = F.include || {};
+    const roll = key => {
+      if (key !== "company" && inc[key] === false) return false;
+      return !section || section === "all" || section === key;
+    };
+    if (roll("company")) {
+      next.industry = R.choice(industries);
+      next.size = R.choice(sizes.filter(s => s !== "enterprise"));
+      next.hq = R.choice(pool);
+      next.other = R.sample(pool.filter(c => c !== next.hq), R.range(0, 3));
+      next.founded = R.range(1998, 2022);
+      if (next.industry === "federal" && next.hq !== "US" && !next.other.includes("US")) next.other = ["US", ...next.other];
     }
-    const companyRolled = !locks.company && (!section || section === "all" || section === "company");
+    const companyRolled = roll("company");
     const base = COMPANY.blankDefaults({ ...next, sites: undefined });
-    if ((!locks.facilities && (!section || section === "all" || section === "facilities")) || companyRolled) {
+    if (roll("facilities") || companyRolled) {
       next.sites = base.sites;
       if (next.other.length && R.choice([true, false])) {
         const cc = next.other[0], city = cityList(cc)[Math.min(1, cityList(cc).length - 1)] || cityList(cc)[0];
@@ -112,20 +118,20 @@
       }
     }
     const band = COMPANY.SIZE[next.size];
-    if (!locks.units && (!section || section === "all" || section === "units")) {
+    if (roll("units")) {
       next.depth = band.depth[1];
       next.unitCount = R.range(band.units[0], Math.min(band.units[1], band.units[0] + 12) + 1);
       next.spread = R.choice(["hq", "even", "offices"]);
     }
-    if (!locks.hr && (!section || section === "all" || section === "hr"))
+    if (roll("hr"))
       next.headcount = R.range(band.min, Math.min(band.max, band.min + Math.max(20, Math.round((band.max - band.min) * 0.4))) + 1);
-    if (!locks.vendors && (!section || section === "all" || section === "vendors")) {
+    if (roll("vendors")) {
       next.vendorCats = VENDORS_GEN.catsFor(next.industry);
       next.vendorData = VENDORS_GEN.dataFor(next.industry);
       next.vendorN = next.size === "startup" ? 8 : 16;
       next.vendorMix = { ...VENDORS_GEN.MIX_DEFAULT };
     }
-    if (!locks.applications && (!section || section === "all" || section === "applications")) {
+    if (roll("applications")) {
       next.appCats = APPLICATIONS_GEN.catsFor(next.industry);
       next.appData = APPLICATIONS_GEN.dataFor(next.industry);
       next.appN = next.size === "startup" ? 8 : 12;
@@ -136,10 +142,10 @@
     next.roles = COMPANY.rolesFor(next);
     next.include = next.include || base.include;
     if (!next.sites || !next.sites.length) next.sites = COMPANY.blankDefaults({ ...next, sites: undefined }).sites;
-    /* Keep re-rolling until the live guardrails report zero errors. */
+    /* Re-roll until the live guardrails report zero errors. */
     if (COMPANY.guardErrors(COMPANY.formModel(next)).length) {
       const safe = COMPANY.blankDefaults({ name: next.name, seed, industry: next.industry === "federal" ? "federal" : next.industry, hq: next.industry === "federal" ? "US" : next.hq, other: next.other, size: next.size, include: next.include });
-      return { ...next, ...safe, seed, locks, name: next.name, roles: COMPANY.rolesFor(safe) };
+      return { ...next, ...safe, seed, name: next.name, roles: COMPANY.rolesFor(safe) };
     }
     return next;
   };
@@ -227,7 +233,7 @@
     if (inc.vendors !== false) {
       const pack = await VENDORS_GEN.generate({
         n: +model.vendorN, seed: +model.seed, asof: asOf, company: name, domain: slugDom(name),
-        industry: model.industry, spread: model.spread || "hq", realNames: !!model.realVendorNames,
+        industry: model.industry, spread: model.vendorSpread || model.spread || "hq", realNames: !!model.realVendorNames,
         categories: model.vendorCats, dataTypes: model.vendorData, mix: model.vendorMix,
         primary: model.hq, countries: countriesArg({ ...model, sites: sitesIn }),
       });
@@ -292,8 +298,10 @@
     const sites = sitesIn.map((s, i) => {
       const place = GEN.place(s.country, s.city);
       const meta = GEN.meta(s.country);
+      const types = model.siteTypes || ["Headquarters", "Office"];
+      const type = i === 0 && types.includes("Headquarters") ? "Headquarters" : (types.find(t => t !== "Headquarters") || s.type || "Office");
       return {
-        id: s.id, name: s.name, type: s.type, city: s.city, state: s.state || place.state || "",
+        id: s.id, name: s.name, type, city: s.city, state: s.state || place.state || "",
         country: s.country, region: meta.region, postal_code: s.postal_code || "00000",
         time_zone: s.time_zone || place.tz || meta.tz, ownership: "Leased", landlord: "Fictional Holdings LLC",
         lease_end: "2030-12-31", opened: `${founded}-03-01`, building: `${s.city} House`, floors: 2, area_sqft: 12000,
@@ -311,7 +319,8 @@
         name, legal_name: GEN.entity(name, model.hq), code, email_domain: slugDom(name),
         industry: (UNITS_GEN.INDUSTRIES[model.industry] || {}).label || model.industry,
         founded, ownership: "Private", as_of: asOf, history_start: `${Math.max(founded, 2024)}-01-01`,
-        annual_leaver_rate: inc.hr === false ? 0 : 0.06, contractor_share: 0.03, legal_entities,
+        annual_leaver_rate: inc.hr === false ? 0 : Math.max(0, Math.min(0.4, (+(model.hrStatus || {}).Terminated || 6) / 100)),
+        contractor_share: Math.max(0, Math.min(0.4, (+(model.hrTypes || {}).Contractor || 3) / 100)), legal_entities,
       },
       sites, secure_areas: sites.map(s => ({
         id: `${s.id}-SA01`, name: "Network closet", site: s.id, type: "Network closet",
@@ -324,7 +333,7 @@
       regulations_by_data_type: Object.fromEntries(data_types.map(d => [d.key, d.regulatory_tags || []])),
       generator_rules: {
         contractor_divisions: units.filter(u => u.level === "division").map(u => u.code),
-        staff_per_lead: 8, on_leave_count: inc.hr === false ? 0 : Math.min(6, Math.max(0, Math.floor(staffN / 40))),
+        staff_per_lead: 8, on_leave_count: inc.hr === false ? 0 : Math.min(12, Math.max(0, Math.round(staffN * ((+(model.hrStatus || {})["On Leave"] || 5) / 100)))),
         default_site: hqId, phone_main,
         groups: {}, federal_group: "Federal access (US persons)", restricted_site: "",
         grc_positions: roles.map(r => r.key), ceo: "ceo",
