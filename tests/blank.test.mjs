@@ -189,3 +189,10 @@ test("Larkspur and uploaded profiles still run", () => {
   assert.equal(ctx.checks.length, 23);
   assert.equal(failed(ctx).join("; "), "");
 });
+
+test("Start from lists Larkspur Pay first, then Blank, and has no Start blank button", () => {
+  const src = readFileSync(path.join(root, "ui/company.js"), "utf8");
+  assert.match(src, /\$\{esc\(p\.title\)\} \(example\)<\/option>`\)\.join\(""\)}<option value="blank">Blank<\/option>/);
+  assert.equal(src.includes("Start blank"), false);
+  assert.equal(src.includes("coBlankBtn"), false);
+});

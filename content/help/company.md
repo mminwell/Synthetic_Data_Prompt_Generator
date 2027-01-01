@@ -4,9 +4,9 @@ Use this when you need a whole fictional company: business units, people, facili
 
 ## Choose the company
 
-1. **Larkspur Pay (example)** is built in. Click **Load example**.
-2. Have your own company? Click **Upload profile…** and choose a YAML or JSON file.
-3. **Start blank** opens a guided form. Type a fictional company name, then pick industry, size, countries, and what to build. The email domain is filled in from the name and ends in `.example`.
+1. **Start from** defaults to **Larkspur Pay (example)**. Click **Load example**.
+2. Choose **Blank** in **Start from** to open the guided form. Type a fictional company name, then pick industry, size, countries, and what to build. The email domain is filled in from the name and ends in `.example`. Choose **Larkspur Pay (example)** again to go back to the example.
+3. Have your own company? Click **Upload profile…** and choose a YAML or JSON file.
 
 **Download profile** or **Download as YAML** saves the current company so you can upload it again.
 

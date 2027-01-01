@@ -153,8 +153,12 @@ ${sect("cmdb", "CMDB", `<p class="hint" style="margin:0">Configuration items are
   const hide = () => { host.hidden = true; $("#coProfileRest", v).hidden = false; v.classList.remove("blank-on"); F = null; };
 
   const start = (form) => {
-    F = form || COMPANY.blankDefaults();
+    let saved = null;
+    try { saved = JSON.parse(store.get(KEY) || "null"); } catch (e) {}
+    F = form || (saved && saved.name ? saved : COMPANY.blankDefaults());
     if (!F.locks) F.locks = {};
+    store.set("company.start", "blank");
+    const sel = $("#coEx", v); if (sel) sel.value = "blank";
     show(); render();
   };
 
@@ -239,8 +243,7 @@ ${sect("cmdb", "CMDB", `<p class="hint" style="margin:0">Configuration items are
   };
 
   try {
-    const saved = JSON.parse(store.get(KEY) || "null");
-    if (saved && saved.name) start(saved);
-    else if (window.PENDING_GUIDED) start(window.PENDING_GUIDED);
+    if (window.PENDING_GUIDED && window.PENDING_GUIDED !== true) start(window.PENDING_GUIDED);
+    else if (store.get("company.start") === "blank" || window.PENDING_GUIDED === true) start();
   } catch (e) {}
 })();
