@@ -20,7 +20,7 @@ Guardrails run as you change the form. Errors block **Build company**. Warnings 
 
 Sliders stay the simple default. **More detail** opens the finer picks from the matching quick dataset, such as categories, mixes, and data types.
 
-The seed sits at the bottom of **Generate and check**. The form saves in this browser as you go. **Start over** clears it.
+The seed sits in the **Generate and check** row, to the right of the buttons. The form saves in this browser as you go. **Start over** clears it.
 
 ## Generate and check
 

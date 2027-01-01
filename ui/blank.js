@@ -155,10 +155,10 @@ ${sect("applications", "Applications", `<div class="grid g2"><div><div class="sp
 <div><label class="lbl" for="bkInet">Internet-facing share: <span>${F.internet}</span>%</label><input id="bkInet" type="range" min="0" max="100" value="${F.internet}" style="width:100%"></div></div>${F.detail.applications ? `<div class="more-box"><div class="grid g2"><div><h3>Application categories</h3>${checks("data-acat", APPLICATIONS_GEN.catsFor(F.industry), F.appCats || [], k => APPLICATIONS_GEN.CATS[k])}</div><div><h3>Data types applications can handle</h3>${checks("data-adata", APPLICATIONS_GEN.dataFor(F.industry), F.appData || [], k => VENDORS_GEN.DTYPES[k])}</div></div><div class="grid g2" style="margin-top:12px"><div><h3>In-house versus SaaS</h3>${mix("data-host", F.hostMix)}</div><div><h3>Criticality mix</h3>${mix("data-amix", F.appMix)}</div></div><label class="opt"><input type="checkbox" id="bkAppReal" ${F.realAppNames ? "checked" : ""}><span>Use well-known real product names</span></label></div>` : ""}${fieldErr("applications", items)}`)}
 ${sect("cmdb", "CMDB", `<div class="spread"><p class="hint" style="margin:0">Configuration items are built from the applications, sites and people above, using the company builder.</p>${more("cmdb")}</div>${F.detail.cmdb ? `<div class="more-box"><div class="lbl">Cloud providers</div>${checks("data-cloud", ["AWS", "Azure", "Google Cloud", "Oracle Cloud"], F.cmdbClouds || ["AWS"], k => k)}</div>` : ""}`)}
 <section><div class="sh"><div class="eyebrow">Build</div><h2>Generate and check</h2></div><div class="panel">
-<div class="row"><button class="btn btn-primary" type="button" id="bkBuild" ${items.some(x => x.level === "error") ? "disabled" : ""}>Build company</button>
+<div class="row build-bar"><button class="btn btn-primary" type="button" id="bkBuild" ${items.some(x => x.level === "error") ? "disabled" : ""}>Build company</button>
 <button class="btn btn-secondary" type="button" id="bkYaml">Download as YAML</button>
-<span class="hint" id="bkStat" style="margin:0"></span></div>
-<div class="seed-end"><label class="lbl" for="bkSeed">Seed</label><input class="input" id="bkSeed" type="number" min="1" value="${F.seed}" style="width:140px"></div>
+<span class="hint" id="bkStat" style="margin:0"></span>
+<div class="seed-end"><label class="lbl" for="bkSeed">Seed</label><input class="input" id="bkSeed" type="number" min="1" value="${F.seed}" style="width:140px"></div></div>
 <div class="err" id="bkErr" hidden></div>
 <div id="bkOut" hidden></div>
 </div></section>

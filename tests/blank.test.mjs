@@ -201,6 +201,8 @@ test("guided form has More detail, a seed field in Generate and check, and no Lo
   const src = readFileSync(path.join(root, "ui/blank.js"), "utf8");
   assert.match(src, /More detail/);
   assert.match(src, /id="bkSeed"/);
+  assert.match(src, /build-bar/);
+  assert.equal(src.includes('class="seed-end"><label class="lbl" for="bkSeed">Seed</label>'), true);
   assert.equal(src.includes(">Lock<"), false);
   assert.equal(src.includes(">Keep<"), false);
   assert.equal(src.includes("data-keep"), false);
